@@ -120,7 +120,7 @@ async def generate_leads(payload: LeadsRequest, current_user = Depends(get_curre
         if new_leads == 0:
             db.delete(new_batch)
 
-        status[idx] = {"success": True, "time": end_time-start_time, "new_leads": new_leads, "duplicate_leads": {"f0": f0, "f1": f1, "f2": f2, "f3": f3}}
+        status[idx] = {"success": True, "time": end_time-start_time, "new_leads": new_leads, "duplicate_leads": {"name": nam_c, "address": addr_c, "website": web_c, "phone_number": phno_c}}
     
     await run_in_threadpool(db.commit)
 
