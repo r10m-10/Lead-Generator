@@ -16,7 +16,7 @@ class Lead(Base):
     website: Mapped[Optional[str]] = mapped_column(nullable=True)
     address: Mapped[Optional[str]] = mapped_column(nullable=True)
     rating: Mapped[Optional[str]] = mapped_column(nullable=True)
-    flag: Mapped[Optional[int]] = mapped_column(nullable=True, default=None)
+    flag: Mapped[bool] = mapped_column(default=False)
     changes: Mapped[Optional[str]] = mapped_column(nullable=True, default=None)
     assigned_to: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id"), nullable=True, default=None)
     claimed_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True, default=None)

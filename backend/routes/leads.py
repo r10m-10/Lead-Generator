@@ -57,7 +57,7 @@ async def generate_leads(payload: LeadsRequest, current_user = Depends(get_curre
         db.add(new_batch)
         db.flush()
 
-        new_leads = f0 = f1 = f2 = f3 = 0
+        new_leads = nam_c = web_c = addr_c = phno_c = 0
 
         for i in scraped["leads"]:
 
@@ -70,21 +70,40 @@ async def generate_leads(payload: LeadsRequest, current_user = Depends(get_curre
                 query = select(Lead).where(Lead.place_id == i["place_id"], Lead.team_id == current_user.team_id)
                 lead = await run_in_threadpool(lambda: db.execute(query).scalar_one())
 
-                if lead.name != i["name"] and lead.website != i["website"]:
-                    f0 += 1
-                    lead.flag = 0
-                    lead.changes = json.dumps({"name": i["name"], "website": i["website"]})
-                elif lead.name != i["name"]:
-                    f1 += 1
-                    lead.flag = 1
-                    lead.changes = json.dumps({"name": i["name"]})
-                elif lead.website != i["website"]:
-                    f2 += 1
-                    lead.flag = 2
-                    lead.changes = json.dumps({"website": i["website"]})
-                else:
-                    f3 += 1
-                    lead.flag = 3
+                changes = json.loads(lead.changes) if lead.changes else []
+                changed = False
+                new_changes = {}
+
+                if lead.name != i["name"]:
+                    new_changes["name"] =  {"old": lead.name, "new": i["name"]}
+                    lead.flag = changed = True
+                    nam_c += 1
+                    lead.name = i["name"]
+
+                if lead.website != i["website"]:
+                    new_changes["website"] =  {"old": lead.website, "new": i["website"]}
+                    lead.flag = changed = True
+                    web_c += 1
+                    lead.website = i["website"]
+
+                if lead.address != i["address"]:
+                    new_changes["address"] =  {"old": lead.address, "new": i["address"]}
+                    lead.flag = changed = True
+                    addr_c += 1
+                    lead.address = i["address"]
+
+                if lead.phone_number != i["phone_number"]:
+                    new_changes["phone_number"] =  {"old": lead.phone_number, "new": i["phone_number"]}
+                    lead.flag = changed = True
+                    phno_c += 1
+                    lead.phone_number = i["phone_number"]
+
+                if lead.rating != i["rating"]:
+                    lead.rating = i["rating"]
+
+                if changed is True:
+                    changes.append(new_changes)
+                    lead.changes = json.dumps(changes)
             else:
                 new_leads += 1
                 added.add(pid)
