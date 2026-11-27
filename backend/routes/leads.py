@@ -89,25 +89,25 @@ async def generate_leads(payload: LeadsRequest, current_user = Depends(get_curre
                 changed = False
                 new_changes = {}
 
-                if lead.name != i["name"] and lead.name is not None:
+                if lead.name != i["name"] and i["name"] is not None:
                     new_changes["name"] =  {"old": lead.name, "new": i["name"]}
                     lead.flag = changed = True
                     nam_c += 1
                     lead.name = i["name"]
 
-                if lead.website != i["website"] and lead.website is not None:
+                if lead.website != i["website"] and i["website"] is not None:
                     new_changes["website"] =  {"old": lead.website, "new": i["website"]}
                     lead.flag = changed = True
                     web_c += 1
                     lead.website = i["website"]
 
-                if lead.address != i["address"] and lead.address is not None:
+                if lead.address != i["address"] and i["address"] is not None:
                     new_changes["address"] =  {"old": lead.address, "new": i["address"]}
                     lead.flag = changed = True
                     addr_c += 1
                     lead.address = i["address"]
 
-                if lead.phone_number != i["phone_number"] and lead.phone_number is not None:
+                if lead.phone_number != i["phone_number"] and i["phone_number"] is not None:
                     new_changes["phone_number"] =  {"old": lead.phone_number, "new": i["phone_number"]}
                     lead.flag = changed = True
                     phno_c += 1
@@ -118,7 +118,7 @@ async def generate_leads(payload: LeadsRequest, current_user = Depends(get_curre
 
                 if changed is True:
                     tot_changes += 1
-                    new_changes["time"] = datetime.now(timezone.utc)
+                    new_changes["time"] = datetime.now(timezone.utc).isoformat()
                     changes.append(new_changes)
                     lead.changes = json.dumps(changes)
             else:
