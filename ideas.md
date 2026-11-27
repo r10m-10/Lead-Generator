@@ -17,3 +17,5 @@
 8. Identified a problem with the scraper. Imagine if a user wants 10 leads for dentists in delhi, the user scrapes and the scraper only looks at the first 10 businesses even though there are 124 businesses. Next, the user wants leads for dentists in Delhi again the next day so the user scrapes again. Now, since the scraper does not know if this business already exists in the database, it will just give the same 10 businesses as before and all get marked as duplicate event though we have other 114 businesses. But, they will never be scraped because the search is linear and the scraper has no context of, this lead exists, leave it.
 
 9. Implement Cascades later for deletion if endpoints get too messy.
+
+10. need to normalize lead info fields in scrapers so that unnecessary changes are not made to similar fields.

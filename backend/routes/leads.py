@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import select, exists, delete
+from sqlalchemy import select, exists
 from sqlalchemy.orm import Session
 import json
 from datetime import datetime, timezone
@@ -89,25 +89,25 @@ async def generate_leads(payload: LeadsRequest, current_user = Depends(get_curre
                 changed = False
                 new_changes = {}
 
-                if lead.name != i["name"]:
+                if lead.name != i["name"] and lead.name is not None:
                     new_changes["name"] =  {"old": lead.name, "new": i["name"]}
                     lead.flag = changed = True
                     nam_c += 1
                     lead.name = i["name"]
 
-                if lead.website != i["website"]:
+                if lead.website != i["website"] and lead.website is not None:
                     new_changes["website"] =  {"old": lead.website, "new": i["website"]}
                     lead.flag = changed = True
                     web_c += 1
                     lead.website = i["website"]
 
-                if lead.address != i["address"]:
+                if lead.address != i["address"] and lead.address is not None:
                     new_changes["address"] =  {"old": lead.address, "new": i["address"]}
                     lead.flag = changed = True
                     addr_c += 1
                     lead.address = i["address"]
 
-                if lead.phone_number != i["phone_number"]:
+                if lead.phone_number != i["phone_number"] and lead.phone_number is not None:
                     new_changes["phone_number"] =  {"old": lead.phone_number, "new": i["phone_number"]}
                     lead.flag = changed = True
                     phno_c += 1
@@ -165,8 +165,8 @@ def reinstate(lead_id: int, current_user = Depends(get_current_user), db: Sessio
     if lead.completed is False:
         raise HTTPException(status_code=400, detail="Lead not completed")
 
-    lead.flag = False
-    lead.assigned_to = lead.claimed_at = lead.completed = None
+    lead.flag = lead.completed = False
+    lead.assigned_to = lead.claimed_at = None
     
     db.commit()
 
@@ -279,6 +279,21 @@ def return_lead(lead_id: int, current_user = Depends(get_current_user), db: Sess
     
     lead.assigned_to = None
     lead.claimed_at = None
+
+    db.commit()
+
+    return {"success": True}
+
+@lead_router.post("/leads/{lead_id}/clear-flag")
+def clear_flag(lead_id: int, current_user = Depends(get_current_user), db: Session = Depends(get_db)):
+
+    query = select(Lead).where(Lead.id == lead_id, Lead.team_id == current_user.team_id)
+    lead = db.execute(query).scalar_one_or_none()
+
+    if lead is None:
+        raise HTTPException(status_code=404, detail="Lead not found")
+
+    lead.flag = False
 
     db.commit()
 
