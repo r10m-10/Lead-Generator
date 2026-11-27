@@ -8,7 +8,7 @@ from ..database import get_db
 from ..models.lead import Lead
 from ..models.lead_batch import LeadBatch
 from ..models.call_record import CallRecord
-from ..schemas.lead import LeadsRequest, LeadReinstate, LeadLog
+from ..schemas.lead import LeadsRequest, LeadLog
 from ..auth_utils import get_current_user
 from scraper.scraper import scraper
 from ..dependencies import get_browser
@@ -21,13 +21,29 @@ def get_leads(current_user = Depends(get_current_user), db: Session = Depends(ge
 
     if current_user.role == "boss":
         query = select(Lead).where(Lead.team_id == current_user.team_id)
-        leads = db.execute(query).scalars().all()
     else:
         batches = select(LeadBatch.id).where(LeadBatch.published == True, LeadBatch.team_id == current_user.team_id)
-        query = select(Lead).where(Lead.batch_id.in_(batches), Lead.flag.is_(None), Lead.team_id == current_user.team_id)
-        leads = db.execute(query).scalars().all()
+        query = select(Lead).where(Lead.batch_id.in_(batches), Lead.team_id == current_user.team_id)
+
+    leads = db.execute(query).scalars().all()
 
     return {"success": True, "leads": leads}
+
+@lead_router.get("/leads/{lead_id}")
+def get_lead(lead_id: int, current_user = Depends(get_current_user), db: Session = Depends(get_db)):
+
+    if current_user.role == "boss":
+        query = select(Lead).where(Lead.id == lead_id, Lead.team_id == current_user.team_id)
+    else:
+        batches = select(LeadBatch.id).where(LeadBatch.published == True, LeadBatch.team_id == current_user.team_id)
+        query = select(Lead).where(Lead.batch_id.in_(batches), Lead.id == lead_id, Lead.team_id == current_user.team_id)
+
+    lead = db.execute(query).scalar_one_or_none()
+
+    if lead is None:
+        raise HTTPException(status_code=404, detail="Lead not found")
+
+    return {"success": True, "lead": lead}
 
 @lead_router.post("/leads/generate")
 async def generate_leads(payload: LeadsRequest, current_user = Depends(get_current_user), db: Session = Depends(get_db), browser = Depends(get_browser)):

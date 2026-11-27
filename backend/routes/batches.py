@@ -1,20 +1,13 @@
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import select, exists, delete, func, case
+from sqlalchemy import select, delete, func, case
 from sqlalchemy.orm import Session
-import json
 from datetime import datetime, timezone
-from starlette.concurrency import run_in_threadpool
 from ..database import get_db
 from ..models.lead import Lead
 from ..models.lead_batch import LeadBatch
 from ..models.call_record import CallRecord
-from ..schemas.lead import LeadsRequest, LeadReinstate, LeadLog
 from ..schemas.batch import DeadlineRequest
 from ..auth_utils import get_current_user
-from scraper.scraper import scraper
-from ..dependencies import get_browser
-from ..utils import make_changes
-import time
 
 batch_router = APIRouter()
 
