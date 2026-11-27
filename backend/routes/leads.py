@@ -12,7 +12,6 @@ from ..schemas.lead import LeadsRequest, LeadReinstate, LeadLog
 from ..auth_utils import get_current_user
 from scraper.scraper import scraper
 from ..dependencies import get_browser
-from ..utils import make_changes
 import time
 
 lead_router = APIRouter()
@@ -57,7 +56,7 @@ async def generate_leads(payload: LeadsRequest, current_user = Depends(get_curre
         db.add(new_batch)
         db.flush()
 
-        new_leads = nam_c = web_c = addr_c = phno_c = 0
+        new_leads = nam_c = web_c = addr_c = phno_c = tot_changes = 0
 
         for i in scraped["leads"]:
 
@@ -102,6 +101,8 @@ async def generate_leads(payload: LeadsRequest, current_user = Depends(get_curre
                     lead.rating = i["rating"]
 
                 if changed is True:
+                    tot_changes += 1
+                    new_changes["time"] = datetime.now(timezone.utc)
                     changes.append(new_changes)
                     lead.changes = json.dumps(changes)
             else:
@@ -120,41 +121,37 @@ async def generate_leads(payload: LeadsRequest, current_user = Depends(get_curre
         if new_leads == 0:
             db.delete(new_batch)
 
-        status[idx] = {"success": True, "time": end_time-start_time, "new_leads": new_leads, "duplicate_leads": {"name": nam_c, "address": addr_c, "website": web_c, "phone_number": phno_c}}
+        status[idx] = {"success": True,
+                       "time": end_time-start_time,
+                       "new_leads": new_leads,
+                       "duplicate_leads": {"name": nam_c,
+                                           "address": addr_c,
+                                           "website": web_c,
+                                           "phone_number": phno_c,
+                                           "total_changes": tot_changes}}
     
     await run_in_threadpool(db.commit)
 
     return {"success": True, "result": status}
 
-@lead_router.patch("/leads/reinstate")
-def reinstate(payload: LeadReinstate, current_user = Depends(get_current_user), db: Session = Depends(get_db)):
+@lead_router.patch("/leads/reinstate/{lead_id}")
+def reinstate(lead_id: int, current_user = Depends(get_current_user), db: Session = Depends(get_db)):
 
     if current_user.role != "boss":
         raise HTTPException(status_code=403, detail="Need to be the manager to reinstate leads for this team")
 
-    if payload.flag is not None:
-        query = select(Lead).where(Lead.flag == payload.flag, Lead.team_id == current_user.team_id)
-        lead = db.execute(query).scalars().all()
+    query = select(Lead).where(Lead.id == lead_id, Lead.team_id == current_user.team_id)
+    lead = db.execute(query).scalar_one_or_none()
 
-        for i in lead:
-            i.flag = None
-            make_changes(i)
-    elif payload.lead_id is not None:
-        query = select(Lead).where(Lead.id == payload.lead_id, Lead.team_id == current_user.team_id)
-        lead = db.execute(query).scalar_one_or_none()
+    if lead is None:
+        raise HTTPException(status_code=404, detail="Lead not found")
 
-        if lead is None:
-            raise HTTPException(status_code=404, detail="Lead not found")
+    if lead.completed is False:
+        raise HTTPException(status_code=400, detail="Lead not completed")
 
-        lead.flag = None
-        make_changes(lead)
-    else:
-        query = select(Lead).where(Lead.flag.isnot(None), Lead.team_id == current_user.team_id)
-        lead = db.execute(query).scalars().all()
-
-        for i in lead:
-            i.flag = None
-            make_changes(i)
+    lead.flag = False
+    lead.assigned_to = lead.claimed_at = lead.completed = None
+    
     db.commit()
 
     return {"success": True}
