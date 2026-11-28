@@ -92,7 +92,7 @@ def login(response: Response, payload: UserLogin, db: Session = Depends(get_db))
             "username": found_user.username}
 
 @auth_router.post("/logout")
-def logout(response: Response, db: Session = Depends(get_db)):
+def logout(response: Response):
 
     response.delete_cookie(key="access_token", httponly=True, samesite="lax", path="/", secure=COOKIE_SECURE)
 
