@@ -5,6 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from .database import get_db
 from .models.user import User
+from .models.membership import Membership
 from typing import Optional
 import os
 
@@ -46,6 +47,14 @@ def get_current_user(access_token: Optional[str] = Cookie(default=None), db: Ses
     user = db.execute(query).scalar_one_or_none()
 
     if user is None:
-        raise HTTPException (status_code=401, detail="User does not exist")
+        raise HTTPException(status_code=401, detail="User does not exist")
+
+    query = select(Membership).where(Membership.user_id == user.id, Membership.team_id == user.team_id)
+    membership = db.execute(query).scalar_one_or_none()
+
+    if membership is None:
+        raise HTTPException(status_code=404, detail="Membership not found")
+
+    user.role = membership.role
 
     return user

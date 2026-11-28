@@ -5,8 +5,10 @@ from ..database import get_db
 from ..schemas.user import UserCreate, UserLogin
 from ..models.team import Team
 from ..models.user import User
+from ..models.membership import Membership
 from ..security import hash_password, verify_password
 from ..auth_utils import create_access_token, TOKEN_LIFETIME_DAYS, COOKIE_SECURE
+from ..utils import Role
 
 auth_router = APIRouter()
 
@@ -32,10 +34,15 @@ def create_user(response: Response, payload: UserCreate, db: Session = Depends(g
                     username= payload.username,
                     email= payload.email,
                     hashed_password= hashed_password,
-                    role= "boss",
                     team_id= new_team.id,
                     solo_team_id= new_team.id)
     db.add(new_user)
+    db.flush()
+
+    new_membership = Membership(user_id= new_user.id,
+                                team_id= new_team.id,
+                                role= Role.BOSS)
+
     db.commit()
 
     token = create_access_token(new_user.id)

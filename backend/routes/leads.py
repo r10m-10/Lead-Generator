@@ -13,13 +13,14 @@ from ..auth_utils import get_current_user
 from scraper.scraper import scraper
 from ..dependencies import get_browser
 import time
+from ..utils import Role
 
 lead_router = APIRouter()
 
 @lead_router.get("/leads")
 def get_leads(current_user = Depends(get_current_user), db: Session = Depends(get_db)):
 
-    if current_user.role == "boss":
+    if current_user.role == Role.BOSS:
         query = select(Lead).where(Lead.team_id == current_user.team_id)
     else:
         batches = select(LeadBatch.id).where(LeadBatch.published == True, LeadBatch.team_id == current_user.team_id)
@@ -32,7 +33,7 @@ def get_leads(current_user = Depends(get_current_user), db: Session = Depends(ge
 @lead_router.get("/leads/{lead_id}")
 def get_lead(lead_id: int, current_user = Depends(get_current_user), db: Session = Depends(get_db)):
 
-    if current_user.role == "boss":
+    if current_user.role == Role.BOSS:
         query = select(Lead).where(Lead.id == lead_id, Lead.team_id == current_user.team_id)
     else:
         batches = select(LeadBatch.id).where(LeadBatch.published == True, LeadBatch.team_id == current_user.team_id)
@@ -48,7 +49,7 @@ def get_lead(lead_id: int, current_user = Depends(get_current_user), db: Session
 @lead_router.post("/leads/generate")
 async def generate_leads(payload: LeadsRequest, current_user = Depends(get_current_user), db: Session = Depends(get_db), browser = Depends(get_browser)):
 
-    if current_user.role != "boss":
+    if current_user.role != Role.BOSS:
         raise HTTPException(status_code=403, detail="Need to be the manager to generate leads for this team")
 
     query = select(Lead.place_id).where(Lead.team_id == current_user.team_id)
@@ -153,7 +154,7 @@ async def generate_leads(payload: LeadsRequest, current_user = Depends(get_curre
 @lead_router.patch("/leads/reinstate/{lead_id}")
 def reinstate(lead_id: int, current_user = Depends(get_current_user), db: Session = Depends(get_db)):
 
-    if current_user.role != "boss":
+    if current_user.role != Role.BOSS:
         raise HTTPException(status_code=403, detail="Need to be the manager to reinstate leads for this team")
 
     query = select(Lead).where(Lead.id == lead_id, Lead.team_id == current_user.team_id)

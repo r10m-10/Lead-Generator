@@ -8,13 +8,14 @@ from ..models.lead_batch import LeadBatch
 from ..models.call_record import CallRecord
 from ..schemas.batch import DeadlineRequest
 from ..auth_utils import get_current_user
+from ..utils import Role
 
 batch_router = APIRouter()
 
 @batch_router.get("/batches")
 def get_batches(current_user = Depends(get_current_user), db: Session = Depends(get_db)):
 
-    if current_user.role != "boss":
+    if current_user.role != Role.BOSS:
         raise HTTPException(status_code=403, detail="Need to be the manager to view batches")
 
     query = select(LeadBatch.id,
@@ -32,7 +33,7 @@ def get_batches(current_user = Depends(get_current_user), db: Session = Depends(
 @batch_router.get("/batches/{batch_id}")
 def get_batch(batch_id: int, current_user = Depends(get_current_user), db: Session = Depends(get_db)):
 
-    if current_user.role != "boss":
+    if current_user.role != Role.BOSS:
         raise HTTPException(status_code=403, detail="Need to be the manager to view batch")
 
     batch = db.execute(select(LeadBatch).where(LeadBatch.id == batch_id, LeadBatch.team_id == current_user.team_id)).scalar_one_or_none()
@@ -48,7 +49,7 @@ def get_batch(batch_id: int, current_user = Depends(get_current_user), db: Sessi
 @batch_router.patch("/batches/{batch_id}/publish")
 def publish_batch(batch_id: int, current_user = Depends(get_current_user), db: Session = Depends(get_db)):
 
-    if current_user.role != "boss":
+    if current_user.role != Role.BOSS:
         raise HTTPException(status_code=403, detail="Need to be the manager to publish batch")
 
     query = select(LeadBatch).where(LeadBatch.id == batch_id, LeadBatch.team_id == current_user.team_id)
@@ -66,7 +67,7 @@ def publish_batch(batch_id: int, current_user = Depends(get_current_user), db: S
 @batch_router.delete("/batches/{batch_id}")
 def delete_batch(batch_id: int, current_user = Depends(get_current_user), db: Session = Depends(get_db)):
 
-    if current_user.role != "boss":
+    if current_user.role != Role.BOSS:
         raise HTTPException(status_code=403, detail="Need to be the manager to delete batch")
 
     query = select(LeadBatch).where(LeadBatch.id == batch_id, LeadBatch.team_id == current_user.team_id)
@@ -88,7 +89,7 @@ def delete_batch(batch_id: int, current_user = Depends(get_current_user), db: Se
 @batch_router.patch("/batches/{batch_id}/deadline")
 def set_deadline(batch_id: int, payload: DeadlineRequest, current_user = Depends(get_current_user), db: Session = Depends(get_db)):
 
-    if current_user.role != "boss":
+    if current_user.role != Role.BOSS:
         raise HTTPException(status_code=403, detail="Need to be the manager to set deadline for the batch")
 
     query = select(LeadBatch).where(LeadBatch.id == batch_id, LeadBatch.team_id == current_user.team_id)
