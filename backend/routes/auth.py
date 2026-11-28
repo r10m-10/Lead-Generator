@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy import select, or_
 from sqlalchemy.orm import Session
 from ..database import get_db
@@ -6,12 +6,12 @@ from ..schemas.user import UserCreate, UserLogin
 from ..models.team import Team
 from ..models.user import User
 from ..security import hash_password, verify_password
-from ..auth_utils import create_access_token
+from ..auth_utils import create_access_token, TOKEN_LIFETIME_DAYS, COOKIE_SECURE
 
 auth_router = APIRouter()
 
 @auth_router.post("/users")
-def create_user(payload: UserCreate, db: Session = Depends(get_db)):
+def create_user(response: Response, payload: UserCreate, db: Session = Depends(get_db)):
 
     query = select(User).where(or_(User.email == payload.email, User.username == payload.username))
     existing_user = db.execute(query).scalar_one_or_none()
@@ -40,11 +40,11 @@ def create_user(payload: UserCreate, db: Session = Depends(get_db)):
 
     token = create_access_token(new_user.id)
 
+    response.set_cookie(key="access_token", value=token, httponly=True, samesite="lax", path="/", max_age=TOKEN_LIFETIME_DAYS * 24 * 60 * 60, secure=COOKIE_SECURE)
+
     return {"success": True, 
             "team_name": new_team.team_name, 
-            "username": new_user.username, 
-            "access_token": token, 
-            "token_type": "bearer"}
+            "username": new_user.username}
 
 @auth_router.get("/users/check-username")
 def check_username(username: str, db: Session = Depends(get_db)):
@@ -67,7 +67,7 @@ def check_email(email: str, db: Session = Depends(get_db)):
     return {"available": True}
 
 @auth_router.post("/login")
-def login(payload: UserLogin, db: Session = Depends(get_db)):
+def login(response: Response, payload: UserLogin, db: Session = Depends(get_db)):
     query = select(User).where(User.email == payload.email)
     found_user = db.execute(query).scalar_one_or_none()
 
@@ -82,8 +82,8 @@ def login(payload: UserLogin, db: Session = Depends(get_db)):
 
     token = create_access_token(found_user.id)
 
+    response.set_cookie(key="access_token", value=token, httponly=True, samesite="lax", path="/", max_age=TOKEN_LIFETIME_DAYS * 24 * 60 * 60, secure=COOKIE_SECURE)
+
     return {"success": True, 
             "team_name": team.team_name, 
-            "username": found_user.username,
-            "access_token": token, 
-            "token_type": "bearer"}
+            "username": found_user.username}

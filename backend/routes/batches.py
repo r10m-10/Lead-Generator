@@ -63,7 +63,7 @@ def publish_batch(batch_id: int, current_user = Depends(get_current_user), db: S
 
     return {"success": True}
 
-@batch_router.delete("/batches/{batch_id}/delete")
+@batch_router.delete("/batches/{batch_id}")
 def delete_batch(batch_id: int, current_user = Depends(get_current_user), db: Session = Depends(get_db)):
 
     if current_user.role != "boss":
