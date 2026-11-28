@@ -48,6 +48,7 @@ def create_user(response: Response, payload: UserCreate, db: Session = Depends(g
 
 @auth_router.get("/users/check-username")
 def check_username(username: str, db: Session = Depends(get_db)):
+
     query = select(User).where(User.username == username)
     username_taken = db.execute(query).scalar_one_or_none()
 
@@ -58,6 +59,7 @@ def check_username(username: str, db: Session = Depends(get_db)):
 
 @auth_router.get("/users/check-email")
 def check_email(email: str, db: Session = Depends(get_db)):
+
     query = select(User).where(User.email == email)
     email_taken = db.execute(query).scalar_one_or_none()
 
@@ -68,6 +70,7 @@ def check_email(email: str, db: Session = Depends(get_db)):
 
 @auth_router.post("/login")
 def login(response: Response, payload: UserLogin, db: Session = Depends(get_db)):
+
     query = select(User).where(User.email == payload.email)
     found_user = db.execute(query).scalar_one_or_none()
 
@@ -87,3 +90,10 @@ def login(response: Response, payload: UserLogin, db: Session = Depends(get_db))
     return {"success": True, 
             "team_name": team.team_name, 
             "username": found_user.username}
+
+@auth_router.post("/logout")
+def logout(response: Response, db: Session = Depends(get_db)):
+
+    response.delete_cookie(key="access_token", httponly=True, samesite="lax", path="/", secure=COOKIE_SECURE)
+
+    return {"success": True}

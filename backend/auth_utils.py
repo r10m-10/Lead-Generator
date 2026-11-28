@@ -30,6 +30,9 @@ def decode_token(access_token):
 
 def get_current_user(access_token: Optional[str] = Cookie(default=None), db: Session = Depends(get_db)):
 
+    if access_token is None:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+
     try:
         user_id = decode_token(access_token)["user_id"]
     except jwt.ExpiredSignatureError:
