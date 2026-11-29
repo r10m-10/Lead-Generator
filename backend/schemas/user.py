@@ -25,3 +25,11 @@ class UserOut(BaseModel):
     solo_team_id: int
     created_at: datetime
     role: Role
+
+class UserUpdate(BaseModel):
+    full_name: Optional[str] = None
+    username: Optional[str] = None
+
+class UserVerify(BaseModel):
+    email: Optional[EmailStr] = None
+    username: Optional[str] = None

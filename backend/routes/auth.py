@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy import select, or_
 from sqlalchemy.orm import Session
 from ..database import get_db
-from ..schemas.user import UserCreate, UserLogin
+from ..schemas.user import UserCreate, UserLogin, UserVerify
 from ..models.team import Team
 from ..models.user import User
 from ..models.membership import Membership
@@ -52,27 +52,30 @@ def create_user(response: Response, payload: UserCreate, db: Session = Depends(g
     return {"team_name": new_team.team_name, 
             "username": new_user.username}
 
-@auth_router.get("/users/check-username")
-def check_username(username: str, db: Session = Depends(get_db)):
+@auth_router.post("/users/verify")
+def verify(payload: UserVerify, db: Session = Depends(get_db)):
 
-    query = select(User).where(User.username == username)
-    username_taken = db.execute(query).scalar_one_or_none()
+    result = {}
 
-    if username_taken is not None:
-        raise HTTPException(status_code=400, detail="username taken")
+    if payload.email is not None:
+        query = select(User).where(User.email == payload.email)
+        email_taken = db.execute(query).scalar_one_or_none()
 
-    return {"available": True}
+        if email_taken is not None:
+            raise HTTPException(status_code=400, detail="Email taken")
 
-@auth_router.get("/users/check-email")
-def check_email(email: str, db: Session = Depends(get_db)):
+        result["email"] = True
 
-    query = select(User).where(User.email == email)
-    email_taken = db.execute(query).scalar_one_or_none()
+    if payload.username is not None:
+        query = select(User).where(User.username == payload.username)
+        username_taken = db.execute(query).scalar_one_or_none()
 
-    if email_taken is not None:
-        raise HTTPException(status_code=400, detail="email taken")
+        if username_taken is not None:
+            raise HTTPException(status_code=400, detail="Username taken")
 
-    return {"available": True}
+        result["username"] = True
+
+    return result
 
 @auth_router.post("/login")
 def login(response: Response, payload: UserLogin, db: Session = Depends(get_db)):

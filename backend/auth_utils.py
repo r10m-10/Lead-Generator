@@ -53,7 +53,7 @@ def get_current_user(access_token: Optional[str] = Cookie(default=None), db: Ses
     membership = db.execute(query).scalar_one_or_none()
 
     if membership is None:
-        raise HTTPException(status_code=404, detail="Membership not found")
+        raise HTTPException(status_code=401, detail="No membership in team")
 
     user.role = membership.role
 
