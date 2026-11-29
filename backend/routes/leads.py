@@ -29,7 +29,7 @@ def get_leads(current_user = Depends(get_current_user), db: Session = Depends(ge
 
     leads = db.execute(query).scalars().all()
 
-    return {"success": True, "leads": leads}
+    return leads
 
 @lead_router.get("/leads/{lead_id}")
 def get_lead(lead_id: int, current_user = Depends(get_current_user), db: Session = Depends(get_db)):
@@ -45,7 +45,7 @@ def get_lead(lead_id: int, current_user = Depends(get_current_user), db: Session
     if lead is None:
         raise HTTPException(status_code=404, detail="Lead not found")
 
-    return {"success": True, "lead": lead}
+    return lead
 
 @lead_router.post("/leads/generate")
 async def generate_leads(payload: LeadsRequest, current_user = Depends(get_current_user), db: Session = Depends(get_db), browser = Depends(get_browser)):
@@ -58,7 +58,7 @@ async def generate_leads(payload: LeadsRequest, current_user = Depends(get_curre
 
     added = set()
 
-    status = {}
+    result = {}
     
     for idx, batch in enumerate(payload.batches):
 
@@ -139,8 +139,7 @@ async def generate_leads(payload: LeadsRequest, current_user = Depends(get_curre
         if new_leads == 0:
             db.delete(new_batch)
 
-        status[idx] = {"success": True,
-                       "time": end_time-start_time,
+        result[idx] = {"time": end_time-start_time,
                        "new_leads": new_leads,
                        "duplicate_leads": {"name": nam_c,
                                            "address": addr_c,
@@ -150,7 +149,7 @@ async def generate_leads(payload: LeadsRequest, current_user = Depends(get_curre
     
     await run_in_threadpool(db.commit)
 
-    return {"success": True, "result": status}
+    return result
 
 @lead_router.patch("/leads/reinstate/{lead_id}")
 def reinstate(lead_id: int, current_user = Depends(get_current_user), db: Session = Depends(get_db)):

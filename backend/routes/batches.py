@@ -28,7 +28,7 @@ def get_batches(current_user = Depends(get_current_user), db: Session = Depends(
                    func.sum(case((Lead.completed == True, 1), else_=0)).label("completed_count")).outerjoin(Lead, Lead.batch_id == LeadBatch.id).where(LeadBatch.team_id == current_user.team_id).group_by(LeadBatch.id).order_by(LeadBatch.created_at.desc())
     batches = db.execute(query).mappings().all()
 
-    return {"success": True, "batches": batches}
+    return batches
 
 @batch_router.get("/batches/{batch_id}")
 def get_batch(batch_id: int, current_user = Depends(get_current_user), db: Session = Depends(get_db)):
@@ -44,7 +44,7 @@ def get_batch(batch_id: int, current_user = Depends(get_current_user), db: Sessi
     query = select(Lead).where(Lead.batch_id == batch_id, Lead.team_id == current_user.team_id)
     leads = db.execute(query).scalars().all()
 
-    return {"success": True, "batch": batch, "leads": leads}
+    return {"batch": batch, "leads": leads}
 
 @batch_router.patch("/batches/{batch_id}/publish")
 def publish_batch(batch_id: int, current_user = Depends(get_current_user), db: Session = Depends(get_db)):

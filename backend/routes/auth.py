@@ -49,8 +49,7 @@ def create_user(response: Response, payload: UserCreate, db: Session = Depends(g
 
     response.set_cookie(key="access_token", value=token, httponly=True, samesite="lax", path="/", max_age=TOKEN_LIFETIME_DAYS * 24 * 60 * 60, secure=COOKIE_SECURE)
 
-    return {"success": True, 
-            "team_name": new_team.team_name, 
+    return {"team_name": new_team.team_name, 
             "username": new_user.username}
 
 @auth_router.get("/users/check-username")
@@ -94,8 +93,7 @@ def login(response: Response, payload: UserLogin, db: Session = Depends(get_db))
 
     response.set_cookie(key="access_token", value=token, httponly=True, samesite="lax", path="/", max_age=TOKEN_LIFETIME_DAYS * 24 * 60 * 60, secure=COOKIE_SECURE)
 
-    return {"success": True, 
-            "team_name": team.team_name, 
+    return {"team_name": team.team_name, 
             "username": found_user.username}
 
 @auth_router.post("/logout")
