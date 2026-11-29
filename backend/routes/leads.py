@@ -8,6 +8,7 @@ from ..database import get_db
 from ..models.lead import Lead
 from ..models.lead_batch import LeadBatch
 from ..models.call_record import CallRecord
+from ..models.membership import Membership
 from ..schemas.lead import LeadsRequest, LeadLog
 from ..auth_utils import get_current_user
 from scraper.scraper import scraper

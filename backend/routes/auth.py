@@ -42,7 +42,7 @@ def create_user(response: Response, payload: UserCreate, db: Session = Depends(g
     new_membership = Membership(user_id= new_user.id,
                                 team_id= new_team.id,
                                 role= Role.BOSS)
-
+    db.add(new_membership)
     db.commit()
 
     token = create_access_token(new_user.id)
