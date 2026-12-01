@@ -1,11 +1,35 @@
-from pydantic import BaseModel, EmailStr, ConfigDict
-from typing import Optional
+from pydantic import BaseModel, EmailStr, ConfigDict, StringConstraints, BeforeValidator
+from typing import Optional, Annotated
 from datetime import datetime
 from ..utils import Role
 
+def clean_username(uname):
+    if isinstance(uname, str):
+        return uname.strip().lower()
+    return uname
+
+Username = Annotated[
+    str,
+    StringConstraints(
+        min_length=3,
+        max_length=15,
+        pattern=r"^[a-z0-9](?:[a-z0-9._-]*[a-z0-9])?$"
+    ),
+    BeforeValidator(clean_username)
+]
+
+FullName = Annotated[
+    str,
+    StringConstraints(
+        strip_whitespace=True,
+        min_length=1,
+        max_length=100
+    )
+]
+
 class UserCreate(BaseModel):
-    full_name: str
-    username: str
+    full_name: FullName
+    username: Username
     email: EmailStr
     password: str
     signup_type: str
@@ -27,9 +51,9 @@ class UserOut(BaseModel):
     role: Role
 
 class UserUpdate(BaseModel):
-    full_name: Optional[str] = None
-    username: Optional[str] = None
+    full_name: Optional[FullName] = None
+    username: Optional[Username] = None
 
 class UserVerify(BaseModel):
     email: Optional[EmailStr] = None
-    username: Optional[str] = None
+    username: Optional[Username] = None
