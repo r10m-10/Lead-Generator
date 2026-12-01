@@ -27,12 +27,19 @@ FullName = Annotated[
     )
 ]
 
+Password = Annotated[
+    str,
+    StringConstraints(
+        min_length=8,
+        max_length=64
+    )
+]
+
 class UserCreate(BaseModel):
     full_name: FullName
     username: Username
     email: EmailStr
-    password: str
-    signup_type: str
+    password: Password
     team_name: Optional[str] = None
 
 class UserLogin(BaseModel):
