@@ -15,11 +15,11 @@ auth_router = APIRouter()
 @auth_router.post("/users")
 def create_user(response: Response, payload: UserCreate, db: Session = Depends(get_db)):
 
-    query = select(User).where(or_(User.email == payload.email, User.username == payload.username))
+    query = select(User).where(User.email == payload.email)
     existing_user = db.execute(query).scalar_one_or_none()
 
     if existing_user is not None:
-        raise HTTPException(status_code=400, detail="Username or email already registered")
+        raise HTTPException(status_code=400, detail="Account already exists")
 
     if payload.team_name is not None:
         new_team = Team(team_name= payload.team_name)
