@@ -35,4 +35,6 @@ Generate 10 leads -> 5 duplicate leads which needed changes -> show popup saying
 
 12. Reinstating is only for completed leads and batches, the user can either reinstate specific leads to show up on the employee table or reinstate the whole batch.
 
-13. 
+13. /me endpoint is the basic "profle" section of the website.
+
+14. password updation route will be a simple button on the profile page. When clicked, a new popup will open asking the user to enter old password and desired new password.

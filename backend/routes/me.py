@@ -12,12 +12,13 @@ from ..models.call_record import CallRecord
 from ..models.membership import Membership
 from ..models.user import User
 from ..schemas.lead import LeadsRequest, LeadLog
-from ..schemas.user import UserOut, UserUpdate
+from ..schemas.user import UserOut, UserUpdate, UpdatePassword
 from ..auth_utils import get_current_user
 from scraper.scraper import scraper
 from ..dependencies import get_browser
 import time
 from ..utils import Role
+from ..security import hash_password, verify_password
 
 me_router = APIRouter()
 
@@ -51,3 +52,17 @@ def update_me(payload: UserUpdate, current_user = Depends(get_current_user), db:
 
     return {"success": True}
 
+@me_router.patch("/me/password")
+def update_password(payload: UpdatePassword, current_user = Depends(get_current_user), db: Session = Depends(get_db)):
+
+    if verify_password(payload.old_password, current_user.hashed_password) == False:
+        raise HTTPException(status_code=400, detail="Incorrect password")
+
+    if payload.new_password == payload.old_password:
+        raise HTTPException(status_code=400, detail="New password same as old")
+
+    current_user.hashed_password = hash_password(payload.new_password)
+
+    db.commit()
+
+    return {"success": True}

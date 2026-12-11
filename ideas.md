@@ -19,3 +19,5 @@
 9. Implement Cascades later for deletion if endpoints get too messy.
 
 10. need to normalize lead info fields in scrapers so that unnecessary changes are not made to similar fields.
+
+11. need to remember to rate limit endpoints like login and password updation because they can be used infinitely to guess password.

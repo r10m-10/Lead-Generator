@@ -64,3 +64,7 @@ class UserUpdate(BaseModel):
 class UserVerify(BaseModel):
     email: Optional[EmailStr] = None
     username: Optional[Username] = None
+
+class UpdatePassword(BaseModel):
+    old_password: str
+    new_password: Password
