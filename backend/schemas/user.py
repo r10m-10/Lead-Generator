@@ -1,4 +1,4 @@
-from pydantic import BaseModel, EmailStr, ConfigDict, StringConstraints, BeforeValidator
+from pydantic import BaseModel, EmailStr, ConfigDict, StringConstraints, BeforeValidator, AfterValidator
 from typing import Optional, Annotated
 from datetime import datetime
 from ..utils import Role
@@ -31,7 +31,7 @@ Password = Annotated[
     str,
     StringConstraints(
         min_length=8,
-        max_length=64
+        max_length=128
     )
 ]
 
