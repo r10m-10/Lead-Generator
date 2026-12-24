@@ -4,3 +4,4 @@ from .lead import Lead
 from .lead_batch import LeadBatch
 from .call_record import CallRecord
 from .membership import Membership
+from .auth_session import AuthSession

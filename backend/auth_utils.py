@@ -12,10 +12,11 @@ import os
 TOKEN_LIFETIME_DAYS = 30
 COOKIE_SECURE = os.getenv("COOKIE_SECURE", "false") == "true"
 
-def create_access_token(user_id):
+def create_access_token(user_id, session_id):
     expire = datetime.now(timezone.utc) + timedelta(days=TOKEN_LIFETIME_DAYS)
     payload = {
         "user_id": user_id,
+        "sid":session_id,
         "exp": expire
     }
     secret_key = os.getenv("SECRET_KEY")
