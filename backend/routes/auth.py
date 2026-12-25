@@ -80,7 +80,7 @@ def verify(payload: UserVerify, db: Session = Depends(get_db)):
     return result
 
 @auth_router.post("/login")
-def login(response: Response, payload: UserLogin, db: Session = Depends(get_db)):
+def login(request: Request, response: Response, payload: UserLogin, db: Session = Depends(get_db)):
 
     query = select(User).where(User.email == payload.email)
     found_user = db.execute(query).scalar_one_or_none()
@@ -94,7 +94,9 @@ def login(response: Response, payload: UserLogin, db: Session = Depends(get_db))
     query = select(Team).where(Team.id == found_user.team_id)
     team = db.execute(query).scalar_one_or_none()
 
-    token = create_access_token(found_user.id)
+    auth_session = create_auth_session(found_user.id, request, db)
+
+    token = create_access_token(found_user.id, auth_session.id, auth_session.expires_at)
 
     response.set_cookie(key="access_token", value=token, httponly=True, samesite="lax", path="/", max_age=TOKEN_LIFETIME_DAYS * 24 * 60 * 60, secure=COOKIE_SECURE)
 

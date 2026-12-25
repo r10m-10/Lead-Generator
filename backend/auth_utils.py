@@ -37,7 +37,7 @@ def get_current_user(access_token: Optional[str] = Cookie(default=None), db: Ses
         raise HTTPException(status_code=401, detail="Not authenticated")
 
     try:
-        user_id = decode_token(access_token)["user_id"]
+        user_id = decode_token(access_token)["uid"]
     except jwt.ExpiredSignatureError:
         raise HTTPException(status_code=401, detail="Token expired")
     except jwt.InvalidTokenError:
