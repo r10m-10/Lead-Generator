@@ -16,7 +16,7 @@ COOKIE_SECURE = os.getenv("COOKIE_SECURE", "false") == "true"
 
 def create_access_token(user_id, session_id, expire):
     payload = {
-        "user_id": user_id,
+        "uid": user_id,
         "sid":session_id,
         "exp": expire
     }

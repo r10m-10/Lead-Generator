@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Response, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from ..database import get_db
@@ -7,13 +7,13 @@ from ..models.team import Team
 from ..models.user import User
 from ..models.membership import Membership
 from ..security import hash_password, verify_password
-from ..auth_utils import create_access_token, TOKEN_LIFETIME_DAYS, COOKIE_SECURE
+from ..auth_utils import create_access_token, TOKEN_LIFETIME_DAYS, COOKIE_SECURE, create_auth_session
 from ..utils import Role
 
 auth_router = APIRouter()
 
 @auth_router.post("/users")
-def create_user(response: Response, payload: UserCreate, db: Session = Depends(get_db)):
+def create_user(request: Request, response: Response, payload: UserCreate, db: Session = Depends(get_db)):
 
     query = select(User).where(User.email == payload.email)
     existing_user = db.execute(query).scalar_one_or_none()
@@ -45,7 +45,9 @@ def create_user(response: Response, payload: UserCreate, db: Session = Depends(g
     db.add(new_membership)
     db.commit()
 
-    token = create_access_token(new_user.id)
+    auth_session = create_auth_session(new_user.id, request, db)
+
+    token = create_access_token(new_user.id, auth_session.id, auth_session.expires_at)
 
     response.set_cookie(key="access_token", value=token, httponly=True, samesite="lax", path="/", max_age=TOKEN_LIFETIME_DAYS * 24 * 60 * 60, secure=COOKIE_SECURE)
 
