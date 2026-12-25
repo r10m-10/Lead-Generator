@@ -1,19 +1,20 @@
 import jwt
 from datetime import datetime, timedelta, timezone
-from fastapi import Depends, HTTPException, Cookie
+from fastapi import Depends, HTTPException, Cookie, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from .database import get_db
 from .models.user import User
 from .models.membership import Membership
+from .models.auth_session import AuthSession
 from typing import Optional
 import os
+import secrets
 
 TOKEN_LIFETIME_DAYS = 30
 COOKIE_SECURE = os.getenv("COOKIE_SECURE", "false") == "true"
 
-def create_access_token(user_id, session_id):
-    expire = datetime.now(timezone.utc) + timedelta(days=TOKEN_LIFETIME_DAYS)
+def create_access_token(user_id, session_id, expire):
     payload = {
         "user_id": user_id,
         "sid":session_id,
@@ -59,3 +60,21 @@ def get_current_user(access_token: Optional[str] = Cookie(default=None), db: Ses
     user.role = membership.role
 
     return user
+
+def create_auth_session(user_id, request: Request, db: Session):
+
+    raw = request.headers.get("user-agent")
+    device = raw[:255] if raw is not None else None
+
+    client = request.client
+    ip_addr = None if client is None else client.host
+
+    new_auth_session = AuthSession(id=secrets.token_urlsafe(32),
+                                   user_id=user_id,
+                                   expires_at=datetime.now(timezone.utc) + timedelta(days=TOKEN_LIFETIME_DAYS),
+                                   device_label=device,
+                                   ip_address=ip_addr)
+    db.add(new_auth_session)
+    db.commit()
+
+    return new_auth_session
