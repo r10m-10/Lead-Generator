@@ -27,21 +27,21 @@ def create_access_token(user_id, session_id, expire):
     return token
 
 def decode_token(access_token):
-    secret_key = os.getenv("SECRET_KEY")
-    payload = jwt.decode(access_token, secret_key, algorithms=["HS256"])
-    return payload
+    try:
+        secret_key = os.getenv("SECRET_KEY")
+        payload = jwt.decode(access_token, secret_key, algorithms=["HS256"])
+        return payload
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(status_code=401, detail="Token expired")
+    except jwt.InvalidTokenError:
+        raise HTTPException(status_code=401, detail="Invalid token")
 
 def get_current_user(access_token: Optional[str] = Cookie(default=None), db: Session = Depends(get_db)):
 
     if access_token is None:
         raise HTTPException(status_code=401, detail="Not authenticated")
 
-    try:
-        token = decode_token(access_token)
-    except jwt.ExpiredSignatureError:
-        raise HTTPException(status_code=401, detail="Token expired")
-    except jwt.InvalidTokenError:
-        raise HTTPException(status_code=401, detail="Invalid token")
+    token = decode_token(access_token)
 
     user_id = token.get("uid")
     session_id = token.get("sid")

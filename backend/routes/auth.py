@@ -1,14 +1,16 @@
-from fastapi import APIRouter, Depends, HTTPException, Response, Request
-from sqlalchemy import select
+from fastapi import APIRouter, Depends, HTTPException, Response, Request, Cookie
+from sqlalchemy import select, delete
 from sqlalchemy.orm import Session
 from ..database import get_db
 from ..schemas.user import UserCreate, UserLogin, UserVerify
 from ..models.team import Team
 from ..models.user import User
 from ..models.membership import Membership
+from ..models.auth_session import AuthSession
 from ..security import hash_password, verify_password
-from ..auth_utils import create_access_token, TOKEN_LIFETIME_DAYS, COOKIE_SECURE, create_auth_session
+from ..auth_utils import create_access_token, TOKEN_LIFETIME_DAYS, COOKIE_SECURE, create_auth_session, decode_token
 from ..utils import Role
+from typing import Optional
 
 auth_router = APIRouter()
 
@@ -104,8 +106,16 @@ def login(request: Request, response: Response, payload: UserLogin, db: Session 
             "username": found_user.username}
 
 @auth_router.post("/logout")
-def logout(response: Response):
+def logout(response: Response, db: Session = Depends(get_db), access_token: Optional[str] = Cookie(default=None)):
 
     response.delete_cookie(key="access_token", httponly=True, samesite="lax", path="/", secure=COOKIE_SECURE)
+
+    if access_token is not None:
+        try:
+            session_id = decode_token(access_token).get("sid")
+            db.execute(delete(AuthSession).where(AuthSession.id == session_id))
+            db.commit()
+        except HTTPException:
+            pass
 
     return {"success": True}
