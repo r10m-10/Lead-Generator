@@ -37,14 +37,26 @@ def get_current_user(access_token: Optional[str] = Cookie(default=None), db: Ses
         raise HTTPException(status_code=401, detail="Not authenticated")
 
     try:
-        user_id = decode_token(access_token)["uid"]
+        token = decode_token(access_token)
     except jwt.ExpiredSignatureError:
         raise HTTPException(status_code=401, detail="Token expired")
     except jwt.InvalidTokenError:
         raise HTTPException(status_code=401, detail="Invalid token")
-    except:
-        raise HTTPException(status_code=401, detail="Invalid token")
 
+    user_id = token.get("uid")
+    session_id = token.get("sid")
+
+    if user_id is None or session_id is None:
+        raise HTTPException(status_code=401, detail="Session expired")
+
+    query = select(AuthSession).where(AuthSession.id == session_id, 
+                                    AuthSession.user_id == user_id, 
+                                    AuthSession.expires_at > datetime.now(timezone.utc))
+    session = db.execute(query).scalar_one_or_none()
+
+    if session is None:
+        raise HTTPException(status_code=401, detail="Session expired")
+    
     query = select(User).where(User.id == user_id)
     user = db.execute(query).scalar_one_or_none()
 
@@ -55,9 +67,10 @@ def get_current_user(access_token: Optional[str] = Cookie(default=None), db: Ses
     membership = db.execute(query).scalar_one_or_none()
 
     if membership is None:
-        raise HTTPException(status_code=401, detail="No membership in team")
+        raise HTTPException(status_code=403, detail="No membership in team")
 
     user.role = membership.role
+    user.session_id = session_id
 
     return user
 
