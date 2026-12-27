@@ -53,6 +53,8 @@ def update_password(payload: UpdatePassword, current_user = Depends(get_current_
 
     current_user.hashed_password = hash_password(payload.new_password)
 
+    db.execute(delete(AuthSession).where(AuthSession.id != current_user.session_id, AuthSession.user_id == current_user.id))
+
     db.commit()
 
     return {"success": True}
@@ -80,6 +82,14 @@ def delete_session(session_id: str, current_user = Depends(get_current_user), db
     if ses.rowcount == 0:
         raise HTTPException(status_code=404, detail="Session not found")
 
+    db.commit()
+
+    return {"success": True}
+
+@me_router.delete("/me/sessions")
+def delete_all_sessions(current_user = Depends(get_current_user), db: Session = Depends(get_db)):
+
+    db.execute(delete(AuthSession).where(AuthSession.id != current_user.session_id, AuthSession.user_id == current_user.id))
     db.commit()
 
     return {"success": True}
