@@ -68,3 +68,12 @@ class UserVerify(BaseModel):
 class UpdatePassword(BaseModel):
     old_password: str
     new_password: Password
+
+class SessionOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: str
+    created_at: datetime
+    expires_at: datetime
+    device_label: Optional[str] = None
+    ip_address: Optional[str] = None
+    is_current: bool
