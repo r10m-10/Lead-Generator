@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import select
+from sqlalchemy import select, delete
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 from ..database import get_db
@@ -68,3 +68,18 @@ def get_sessions(current_user = Depends(get_current_user), db: Session = Depends
         i.is_current = True if i.id == current_user.session_id else False
 
     return sessions
+
+@me_router.delete("/me/sessions/{session_id}")
+def delete_session(session_id: str, current_user = Depends(get_current_user), db: Session = Depends(get_db)):
+
+    if session_id == current_user.session_id:
+        raise HTTPException(status_code=400, detail="Use /logout")
+
+    ses = db.execute(delete(AuthSession).where(AuthSession.id == session_id, AuthSession.user_id == current_user.id))
+
+    if ses.rowcount == 0:
+        raise HTTPException(status_code=404, detail="Session not found")
+
+    db.commit()
+
+    return {"success": True}
