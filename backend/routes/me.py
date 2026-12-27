@@ -1,24 +1,14 @@
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import select, exists
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
-import json
-from datetime import datetime, timezone
-from starlette.concurrency import run_in_threadpool
 from ..database import get_db
-from ..models.lead import Lead
-from ..models.lead_batch import LeadBatch
-from ..models.call_record import CallRecord
-from ..models.membership import Membership
 from ..models.user import User
-from ..schemas.lead import LeadsRequest, LeadLog
-from ..schemas.user import UserOut, UserUpdate, UpdatePassword
+from ..models.auth_session import AuthSession
+from ..schemas.user import UserOut, UserUpdate, UpdatePassword, SessionOut
 from ..auth_utils import get_current_user
-from scraper.scraper import scraper
-from ..dependencies import get_browser
-import time
-from ..utils import Role
 from ..security import hash_password, verify_password
+from datetime import datetime, timezone
 
 me_router = APIRouter()
 
@@ -66,3 +56,15 @@ def update_password(payload: UpdatePassword, current_user = Depends(get_current_
     db.commit()
 
     return {"success": True}
+
+@me_router.get("/me/sessions", response_model=list[SessionOut])
+def get_sessions(current_user = Depends(get_current_user), db: Session = Depends(get_db)):
+
+    query = select(AuthSession).where(AuthSession.user_id == current_user.id, 
+                                      AuthSession.expires_at > datetime.now(timezone.utc)).order_by(AuthSession.created_at.desc())
+    sessions = db.execute(query).scalars().all()
+
+    for i in sessions:
+        i.is_current = True if i.id == current_user.session_id else False
+
+    return sessions
