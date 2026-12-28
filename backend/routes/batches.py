@@ -24,8 +24,8 @@ def get_batches(current_user = Depends(get_current_user), db: Session = Depends(
                    LeadBatch.deadline,
                    LeadBatch.published,
                    LeadBatch.created_at,
-                   func.count(Lead.id).label("total"), 
-                   func.sum(case((Lead.completed == True, 1), else_=0)).label("completed_count")).outerjoin(Lead, Lead.batch_id == LeadBatch.id).where(LeadBatch.team_id == current_user.team_id).group_by(LeadBatch.id).order_by(LeadBatch.created_at.desc())
+                   func.count(Lead.id).label("total"),
+                   func.sum(case((Lead.completed.is_(True), 1), else_=0)).label("completed_count")).outerjoin(Lead, Lead.batch_id == LeadBatch.id).where(LeadBatch.team_id == current_user.team_id).group_by(LeadBatch.id).order_by(LeadBatch.created_at.desc())
     batches = db.execute(query).mappings().all()
 
     return batches
