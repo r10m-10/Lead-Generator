@@ -2,6 +2,7 @@ from pydantic import BaseModel, EmailStr, ConfigDict, StringConstraints, BeforeV
 from typing import Optional, Annotated
 from datetime import datetime
 from ..utils import Role
+from .team import TeamName
 
 def clean_username(uname):
     if isinstance(uname, str):
@@ -40,7 +41,7 @@ class UserCreate(BaseModel):
     username: Username
     email: EmailStr
     password: Password
-    team_name: Optional[str] = None
+    team_name: TeamName
 
 class UserLogin(BaseModel):
     email: EmailStr
