@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import select, delete
+from sqlalchemy import select, delete, func
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 from ..database import get_db
@@ -16,6 +16,14 @@ team_router = APIRouter()
 @team_router.post("/teams")
 def create_team(payload: CreateTeam, current_user = Depends(get_current_user), db: Session = Depends(get_db)):
 
-    db.execute()
+    num_teams = db.execute(select(func.count(Membership.user_id)).where(Membership.user_id == current_user.id)).scalar_one()
 
-    new_team = Team(name=payload.name)
+    if num_teams == MAX_TEAMS:
+        raise HTTPException(status_code=409, detail="Max amount of memberships reached")
+
+    new_team = Team(team_name=payload.team_name)
+
+    db.add(new_team)
+    db.commit()
+
+    return {"success": True}

@@ -18,4 +18,4 @@ TeamName = Annotated[
 ]
 
 class CreateTeam(BaseModel):
-    name: TeamName
+    team_name: TeamName
