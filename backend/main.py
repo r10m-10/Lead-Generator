@@ -2,7 +2,6 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from dotenv import load_dotenv
 from playwright.async_api import async_playwright
-from .database  import init_db
 from .routes.auth import auth_router
 from .routes.leads import lead_router
 from .routes.batches import batch_router
@@ -12,7 +11,6 @@ load_dotenv()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    init_db()
 
     async with async_playwright() as p:
         browser = await p.firefox.launch(headless=True)
