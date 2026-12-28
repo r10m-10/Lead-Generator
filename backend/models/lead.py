@@ -18,7 +18,7 @@ class Lead(Base):
     rating: Mapped[Optional[str]] = mapped_column(nullable=True)
     flag: Mapped[bool] = mapped_column(default=False)
     changes: Mapped[Optional[str]] = mapped_column(nullable=True, default=None)
-    assigned_to: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id"), nullable=True, default=None)
+    assigned_to: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True, default=None)
     claimed_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True, default=None)
     completed: Mapped[bool] = mapped_column(default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc))
