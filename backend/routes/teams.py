@@ -9,7 +9,7 @@ from ..schemas.team import CreateTeam
 from ..auth_utils import get_current_user
 from ..security import hash_password, verify_password
 from datetime import datetime, timezone
-from ..utils import MAX_TEAMS
+from ..utils import MAX_TEAMS, Role
 
 team_router = APIRouter()
 
@@ -22,8 +22,14 @@ def create_team(payload: CreateTeam, current_user = Depends(get_current_user), d
         raise HTTPException(status_code=409, detail="Max amount of memberships reached")
 
     new_team = Team(team_name=payload.team_name)
-
     db.add(new_team)
+    db.flush()
+
+    new_membership = Membership(user_id= current_user.id,
+                                team_id= new_team.id,
+                                role= Role.BOSS)
+    db.add(new_membership)
+
     db.commit()
 
     return {"success": True}
