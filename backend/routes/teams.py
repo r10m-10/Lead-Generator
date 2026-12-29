@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import select, delete, func
+from sqlalchemy import select, delete, func, case
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 from ..database import get_db
@@ -25,6 +25,8 @@ def create_team(payload: TeamCreate, current_user = Depends(get_current_user), d
     db.add(new_team)
     db.flush()
 
+    current_user.team_id = new_team.id
+
     new_membership = Membership(user_id= current_user.id,
                                 team_id= new_team.id,
                                 role= Role.BOSS)
@@ -45,7 +47,23 @@ def get_teams(current_user = Depends(get_current_user), db: Session = Depends(ge
                    Team.created_at,
                    Membership.role,
                    Membership.joined_at,
-                   func.coalesce(n_members.c.total_members, 0).label("total_members")).join(Membership, Membership.team_id == Team.id).outerjoin(n_members, n_members.c.team_id == Team.id).where(Membership.user_id == current_user.id).order_by(Membership.joined_at.desc())
+                   n_members.c.total_members,
+                   case((Team.id == current_user.team_id, True), else_=False).label("is_current")).join(Membership, Membership.team_id == Team.id).join(n_members, n_members.c.team_id == Team.id).where(Membership.user_id == current_user.id).order_by(Membership.joined_at.desc())
     teams = db.execute(query).mappings().all()
 
     return teams
+
+@team_router.patch("/teams/{team_id}/switch")
+def switch_team(team_id: int, current_user = Depends(get_current_user), db: Session = Depends(get_db)):
+
+    query = select(Membership).where(Membership.user_id == current_user.id, Membership.team_id == team_id)
+    team = db.execute(query).scalar_one_or_none()
+
+    if team is None:
+        raise HTTPException(status_code=403, detail="No membership in team")
+
+    current_user.team_id = team_id
+
+    db.commit()
+
+    return {"success": True}
