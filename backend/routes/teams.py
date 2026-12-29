@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from ..database import get_db
 from ..models.team import Team
 from ..models.membership import Membership
+from ..models.user import User
 from ..schemas.team import TeamCreate, TeamUpdate
 from ..auth_utils import get_current_user
 from ..utils import MAX_TEAMS, Role
@@ -93,3 +94,18 @@ def update_team(team_id: int, payload: TeamUpdate, current_user = Depends(get_cu
     db.commit()
 
     return {"success": True}
+
+@team_router.get("/teams/{team_id}/members")
+def get_members(team_id: int, current_user = Depends(get_current_user), db: Session = Depends(get_db)):
+
+    query = select(Membership).where(Membership.user_id == current_user.id, Membership.team_id == team_id)
+    membership = db.execute(query).scalar_one_or_none()
+
+    if membership is None:
+        raise HTTPException(status_code=403, detail="No membership in team")
+
+    query = select(User.id,
+                   User.full_name,
+                   User.username,
+                   Membership.role,
+                   Membership.joined_at).join(Membership, Membership.team_id == team_id).where(User.team_id == team_id)
