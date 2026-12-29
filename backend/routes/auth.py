@@ -23,7 +23,8 @@ def create_user(request: Request, response: Response, payload: UserCreate, db: S
     if existing_user is not None:
         raise HTTPException(status_code=400, detail="Account already exists")
 
-    new_team = Team(team_name=payload.team_name)
+    new_team = Team(team_name=payload.team_name,
+                    timezone=payload.timezone)
 
     db.add(new_team)
     db.flush()

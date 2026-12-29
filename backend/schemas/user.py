@@ -2,7 +2,7 @@ from pydantic import BaseModel, EmailStr, ConfigDict, StringConstraints, BeforeV
 from typing import Optional, Annotated
 from datetime import datetime
 from ..utils import Role
-from .team import TeamName
+from .team import TeamName, Timezone
 
 def clean_username(uname):
     if isinstance(uname, str):
@@ -42,6 +42,7 @@ class UserCreate(BaseModel):
     email: EmailStr
     password: Password
     team_name: TeamName
+    timezone: Timezone = "UTC"
 
 class UserLogin(BaseModel):
     email: EmailStr

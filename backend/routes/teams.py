@@ -1,14 +1,11 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select, delete, func, case
 from sqlalchemy.orm import Session
-from sqlalchemy.exc import IntegrityError
 from ..database import get_db
 from ..models.team import Team
 from ..models.membership import Membership
 from ..schemas.team import TeamCreate
 from ..auth_utils import get_current_user
-from ..security import hash_password, verify_password
-from datetime import datetime, timezone
 from ..utils import MAX_TEAMS, Role
 
 team_router = APIRouter()
@@ -21,7 +18,8 @@ def create_team(payload: TeamCreate, current_user = Depends(get_current_user), d
     if num_teams >= MAX_TEAMS:
         raise HTTPException(status_code=409, detail="Max amount of memberships reached")
 
-    new_team = Team(team_name=payload.team_name)
+    new_team = Team(team_name=payload.team_name,
+                    timezone=payload.timezone)
     db.add(new_team)
     db.flush()
 
@@ -67,3 +65,7 @@ def switch_team(team_id: int, current_user = Depends(get_current_user), db: Sess
     db.commit()
 
     return {"success": True}
+
+@team_router.patch("/teams/{team_id}")
+def update_team(current_user = Depends(get_current_user), db: Session = Depends(get_db)):
+    pass

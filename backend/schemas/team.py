@@ -1,12 +1,17 @@
-from pydantic import BaseModel, EmailStr, ConfigDict, StringConstraints, BeforeValidator, AfterValidator
+from pydantic import BaseModel, StringConstraints, BeforeValidator
 from typing import Optional, Annotated
-from datetime import datetime
-from ..utils import Role
+import zoneinfo
 
 def clean_teamname(team_name):
     if isinstance(team_name, str):
         return " ".join(team_name.split())
     return team_name
+
+def resolve_timezone(tz):
+    if isinstance(tz, str):
+        if tz in zoneinfo.available_timezones():
+            return tz
+    return "UTC"
 
 TeamName = Annotated[
     str,
@@ -17,5 +22,11 @@ TeamName = Annotated[
     BeforeValidator(clean_teamname)
 ]
 
+Timezone = Annotated[
+    str,
+    BeforeValidator(resolve_timezone)
+]
+
 class TeamCreate(BaseModel):
     team_name: TeamName
+    timezone: Timezone = "UTC"
