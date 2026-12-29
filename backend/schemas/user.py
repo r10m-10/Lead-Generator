@@ -42,7 +42,7 @@ class UserCreate(BaseModel):
     email: EmailStr
     password: Password
     team_name: TeamName
-    timezone: Timezone = "UTC"
+    timezone: Timezone = None
 
 class UserLogin(BaseModel):
     email: EmailStr

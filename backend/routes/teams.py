@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 from ..database import get_db
 from ..models.team import Team
 from ..models.membership import Membership
-from ..schemas.team import TeamCreate
+from ..schemas.team import TeamCreate, TeamUpdate
 from ..auth_utils import get_current_user
 from ..utils import MAX_TEAMS, Role
 
@@ -19,7 +19,7 @@ def create_team(payload: TeamCreate, current_user = Depends(get_current_user), d
         raise HTTPException(status_code=409, detail="Max amount of memberships reached")
 
     new_team = Team(team_name=payload.team_name,
-                    timezone=payload.timezone)
+                    timezone=payload.timezone or "UTC")
     db.add(new_team)
     db.flush()
 
@@ -55,9 +55,9 @@ def get_teams(current_user = Depends(get_current_user), db: Session = Depends(ge
 def switch_team(team_id: int, current_user = Depends(get_current_user), db: Session = Depends(get_db)):
 
     query = select(Membership).where(Membership.user_id == current_user.id, Membership.team_id == team_id)
-    team = db.execute(query).scalar_one_or_none()
+    membership = db.execute(query).scalar_one_or_none()
 
-    if team is None:
+    if membership is None:
         raise HTTPException(status_code=403, detail="No membership in team")
 
     current_user.team_id = team_id
@@ -67,5 +67,29 @@ def switch_team(team_id: int, current_user = Depends(get_current_user), db: Sess
     return {"success": True}
 
 @team_router.patch("/teams/{team_id}")
-def update_team(current_user = Depends(get_current_user), db: Session = Depends(get_db)):
-    pass
+def update_team(team_id: int, payload: TeamUpdate, current_user = Depends(get_current_user), db: Session = Depends(get_db)):
+
+    query = select(Membership.role).where(Membership.user_id == current_user.id, Membership.team_id == team_id)
+    role = db.execute(query).scalar_one_or_none()
+
+    if role is None:
+        raise HTTPException(status_code=403, detail="No membership in team")
+
+    if role != Role.BOSS:
+        raise HTTPException(status_code=403, detail="Need to be the manager to update team")
+
+    query = select(Team).where(Team.id == team_id)
+    team = db.execute(query).scalar_one_or_none()
+
+    if team is None:
+        raise HTTPException(status_code=404, detail="Team not found")
+
+    if payload.team_name is not None:
+        team.team_name = payload.team_name
+
+    if payload.timezone is not None:
+        team.timezone = payload.timezone
+
+    db.commit()
+
+    return {"success": True}

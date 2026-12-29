@@ -8,10 +8,9 @@ def clean_teamname(team_name):
     return team_name
 
 def resolve_timezone(tz):
-    if isinstance(tz, str):
-        if tz in zoneinfo.available_timezones():
-            return tz
-    return "UTC"
+    if isinstance(tz, str) and tz in zoneinfo.available_timezones():
+        return tz
+    return None
 
 TeamName = Annotated[
     str,
@@ -23,10 +22,14 @@ TeamName = Annotated[
 ]
 
 Timezone = Annotated[
-    str,
+    Optional[str],
     BeforeValidator(resolve_timezone)
 ]
 
 class TeamCreate(BaseModel):
     team_name: TeamName
-    timezone: Timezone = "UTC"
+    timezone: Timezone = None
+
+class TeamUpdate(BaseModel):
+    team_name: Optional[TeamName] = None
+    timezone: Timezone = None

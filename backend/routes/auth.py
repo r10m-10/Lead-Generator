@@ -24,7 +24,7 @@ def create_user(request: Request, response: Response, payload: UserCreate, db: S
         raise HTTPException(status_code=400, detail="Account already exists")
 
     new_team = Team(team_name=payload.team_name,
-                    timezone=payload.timezone)
+                    timezone=payload.timezone or "UTC")
 
     db.add(new_team)
     db.flush()
