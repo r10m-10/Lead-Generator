@@ -17,5 +17,5 @@ TeamName = Annotated[
     BeforeValidator(clean_teamname)
 ]
 
-class CreateTeam(BaseModel):
+class TeamCreate(BaseModel):
     team_name: TeamName

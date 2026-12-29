@@ -5,7 +5,7 @@ from sqlalchemy.exc import IntegrityError
 from ..database import get_db
 from ..models.team import Team
 from ..models.membership import Membership
-from ..schemas.team import CreateTeam
+from ..schemas.team import TeamCreate
 from ..auth_utils import get_current_user
 from ..security import hash_password, verify_password
 from datetime import datetime, timezone
@@ -14,11 +14,11 @@ from ..utils import MAX_TEAMS, Role
 team_router = APIRouter()
 
 @team_router.post("/teams")
-def create_team(payload: CreateTeam, current_user = Depends(get_current_user), db: Session = Depends(get_db)):
+def create_team(payload: TeamCreate, current_user = Depends(get_current_user), db: Session = Depends(get_db)):
 
     num_teams = db.execute(select(func.count(Membership.user_id)).where(Membership.user_id == current_user.id)).scalar_one()
 
-    if num_teams == MAX_TEAMS:
+    if num_teams >= MAX_TEAMS:
         raise HTTPException(status_code=409, detail="Max amount of memberships reached")
 
     new_team = Team(team_name=payload.team_name)
@@ -32,7 +32,7 @@ def create_team(payload: CreateTeam, current_user = Depends(get_current_user), d
 
     db.commit()
 
-    return {"success": True}
+    return {"success": True, "team_id": new_team.id}
 
 @team_router.get("/teams")
 def get_teams(current_user = Depends(get_current_user), db: Session = Depends(get_db)):
