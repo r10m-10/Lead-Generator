@@ -112,3 +112,42 @@ def get_members(team_id: int, current_user = Depends(get_current_user), db: Sess
     members = db.execute(query).mappings().all()
 
     return members
+
+@team_router.delete("/teams/{team_id}/members/{member_id}")
+def delete_member(team_id: int, member_id: int, current_user = Depends(get_current_user), db: Session = Depends(get_db)):
+
+    query = select(Membership).where(Membership.user_id == current_user.id, Membership.team_id == team_id)
+    member = db.execute(query).scalar_one_or_none()
+
+    if membership is None:
+        raise HTTPException(status_code=403, detail="No membership in team")
+
+    if member_id == member.id:
+        if current_user.solo_team_id == team_id:
+            raise HTTPException(status_code=409, detail="Cannot remove user from base team")
+
+        if member.role == Role.BOSS:
+            n_boss = db.execute(select(func.count(Membership.role)).where(Membership.team_id == team_id, Membership.role == Role.BOSS)).scalar()
+
+            if n_boss <= 1:
+                raise HTTPException(status_code=409, detail="Team should have more than 1 manager to leave")
+
+            
+
+    if membership.user_id != current_user.id:
+        query = select(Membership).where(Membership.id == member_id, Membership.team_id == team_id)
+        membership = db.execute(query).scalar_one_or_none()
+
+        if membership is None:
+            raise HTTPException(status_code=404, detail="User not in team")
+
+    query = select(User).where(User.id == membership.user_id, User.team_id == team_id)
+    user = db.execute(query).scalar_one_or_none()
+
+    if user is None:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    if user.solo_team_id == team_id:
+        raise HTTPException(status_code=409, detail="Cannot remove user from base team")
+
+    
