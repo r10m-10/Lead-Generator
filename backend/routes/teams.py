@@ -39,7 +39,7 @@ def create_team(payload: TeamCreate, current_user = Depends(get_current_user), d
 def get_teams(current_user = Depends(get_current_user), db: Session = Depends(get_db)):
 
     n_members = select(Membership.team_id, func.count(Membership.id).label("total_members")).group_by(Membership.team_id).subquery()
-
+    fl = (Team.id == current_user.team_id).label("is_current")
     query = select(Team.id,
                    Team.team_name,
                    Team.timezone,
@@ -47,7 +47,7 @@ def get_teams(current_user = Depends(get_current_user), db: Session = Depends(ge
                    Membership.role,
                    Membership.joined_at,
                    n_members.c.total_members,
-                   case((Team.id == current_user.team_id, True), else_=False).label("is_current")).join(Membership, Membership.team_id == Team.id).join(n_members, n_members.c.team_id == Team.id).where(Membership.user_id == current_user.id).order_by(Membership.joined_at.desc())
+                   fl).join(Membership, Membership.team_id == Team.id).join(n_members, n_members.c.team_id == Team.id).where(Membership.user_id == current_user.id).order_by(fl.desc(), Membership.joined_at.desc())
     teams = db.execute(query).mappings().all()
 
     return teams
@@ -108,4 +108,7 @@ def get_members(team_id: int, current_user = Depends(get_current_user), db: Sess
                    User.full_name,
                    User.username,
                    Membership.role,
-                   Membership.joined_at).join(Membership, Membership.team_id == team_id).where(User.team_id == team_id)
+                   Membership.joined_at).join(Membership, Membership.user_id == User.id).where(Membership.team_id == team_id).order_by(Membership.role, User.username)
+    members = db.execute(query).mappings().all()
+
+    return members
