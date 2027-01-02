@@ -200,6 +200,13 @@ def get_requests(team_id: int, current_user = Depends(get_current_user), db: Ses
     if membership.role != Role.BOSS:
         raise HTTPException(status_code=403, detail="Need to be manager to view requests")
 
-    req = db.execute(select(JoinRequest).where(JoinRequest.team_id == team_id)).scalars().all()
+    query = select(JoinRequest.id,
+                   JoinRequest.user_id,
+                   User.username,
+                   User.full_name,
+                   JoinRequest.status,
+                   JoinRequest.team_id,
+                   JoinRequest.created_at).join(User, JoinRequest.user_id == User.id).where(JoinRequest.team_id == team_id).order_by(JoinRequest.created_at.desc())
+    req = db.execute(query).mappings().all()
 
     return req
