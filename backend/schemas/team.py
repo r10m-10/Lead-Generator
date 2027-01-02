@@ -1,6 +1,8 @@
 from pydantic import BaseModel, StringConstraints, BeforeValidator
-from typing import Optional, Annotated
+from typing import Optional, Annotated, Literal
 import zoneinfo
+from ..utils import JoinStatus
+
 
 def clean_teamname(team_name):
     if isinstance(team_name, str):
@@ -33,3 +35,6 @@ class TeamCreate(BaseModel):
 class TeamUpdate(BaseModel):
     team_name: Optional[TeamName] = None
     timezone: Timezone = None
+
+class SetStatus(BaseModel):
+    status: Literal[JoinStatus.ACCEPTED, JoinStatus.REJECTED]

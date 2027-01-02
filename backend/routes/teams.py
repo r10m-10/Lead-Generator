@@ -7,9 +7,9 @@ from ..models.membership import Membership
 from ..models.user import User
 from ..models.lead import Lead
 from ..models.join_requests import JoinRequest
-from ..schemas.team import TeamCreate, TeamUpdate
+from ..schemas.team import TeamCreate, TeamUpdate, SetStatus
 from ..auth_utils import get_current_user
-from ..utils import MAX_TEAMS, Role
+from ..utils import MAX_TEAMS, Role, JoinStatus
 
 team_router = APIRouter()
 
@@ -210,3 +210,39 @@ def get_requests(team_id: int, current_user = Depends(get_current_user), db: Ses
     req = db.execute(query).mappings().all()
 
     return req
+
+@team_router.patch("/teams/{team_id}/requests/{request_id}")
+def set_status(team_id: int, request_id: int, payload: SetStatus, current_user = Depends(get_current_user), db: Session = Depends(get_db)):
+
+    membership = db.execute(select(Membership).where(Membership.user_id == current_user.id, Membership.team_id == team_id)).scalar_one_or_none()
+
+    if membership is None:
+        raise HTTPException(status_code=403, detail="No membership in team")
+
+    if membership.role != Role.BOSS:
+        raise HTTPException(status_code=403, detail="Need to be manager to set status")
+
+    req = db.execute(select(JoinRequest).where(JoinRequest.id == request_id, JoinRequest.team_id == team_id)).scalar_one_or_none()
+
+    if req is None:
+        raise HTTPException(status_code=404, detail="Request not found")
+
+    if req.status != JoinStatus.PENDING:
+        raise HTTPException(status_code=409, detail="Status already set")
+
+    req.status = payload.status
+
+    if payload.status == JoinStatus.ACCEPTED:
+        num_teams = db.execute(select(func.count(Membership.user_id)).where(Membership.user_id == req.user_id)).scalar_one()
+        
+        if num_teams >= MAX_TEAMS:
+            raise HTTPException(status_code=409, detail="User reached max memberships")
+        
+        new_membership = Membership(user_id= req.user_id,
+                                    team_id= team_id,
+                                    role= Role.EMPLOYEE)
+        db.add(new_membership)
+
+    db.commit()
+
+    return {"success": True}
