@@ -6,6 +6,7 @@ from ..models.team import Team
 from ..models.membership import Membership
 from ..models.user import User
 from ..models.lead import Lead
+from ..models.join_requests import JoinRequest
 from ..schemas.team import TeamCreate, TeamUpdate
 from ..auth_utils import get_current_user
 from ..utils import MAX_TEAMS, Role
@@ -159,6 +160,31 @@ def delete_member(team_id: int, user_id: int, current_user = Depends(get_current
     db.execute(update(Lead).where(Lead.team_id == team_id, Lead.assigned_to == user.id, Lead.completed == False).values(assigned_to=None, claimed_at=None))
 
     db.execute(delete(Membership).where(Membership.user_id == user_id, Membership.team_id == team_id))
+
+    db.execute(delete(JoinRequest).where(JoinRequest.user_id == user_id, JoinRequest.team_id == team_id))
+
     db.commit()
 
     return {"success": True}
+
+@team_router.post("/join/{code}")
+def join_request(code: str, current_user = Depends(get_current_user), db: Session = Depends(get_db)):
+
+    team = db.execute(select(Team).where(Team.code == code)).scalar_one_or_none()
+    if team is None:
+        raise HTTPException(status_code=404, detail="Invalid code")
+
+    membership = db.execute(select(Membership).where(Membership.user_id == current_user.id, Membership.team_id == team.id)).scalar_one_or_none()
+    if membership is not None:
+        raise HTTPException(status_code=409, detail="Already in team")
+
+    req = db.execute(select(JoinRequest).where(JoinRequest.user_id == current_user.id, JoinRequest.team_id == team.id)).scalar_one_or_none()
+    if req is not None:
+        raise HTTPException(status_code=409, detail="Requested already")
+
+    new_req = JoinRequest(user_id= current_user.id,
+                          team_id= team.id)
+    db.add(new_req)
+    db.commit()
+
+    return {"success": True, "req_id": new_req.id}
