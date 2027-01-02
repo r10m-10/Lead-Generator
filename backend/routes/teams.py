@@ -187,4 +187,19 @@ def join_request(code: str, current_user = Depends(get_current_user), db: Sessio
     db.add(new_req)
     db.commit()
 
-    return {"success": True, "req_id": new_req.id}
+    return {"success": True}
+
+@team_router.get("/teams/{team_id}/requests")
+def get_requests(team_id: int, current_user = Depends(get_current_user), db: Session = Depends(get_db)):
+
+    membership = db.execute(select(Membership).where(Membership.user_id == current_user.id, Membership.team_id == team_id)).scalar_one_or_none()
+
+    if membership is None:
+        raise HTTPException(status_code=403, detail="No membership in team")
+
+    if membership.role != Role.BOSS:
+        raise HTTPException(status_code=403, detail="Need to be manager to view requests")
+
+    req = db.execute(select(JoinRequest).where(JoinRequest.team_id == team_id)).scalars().all()
+
+    return req
