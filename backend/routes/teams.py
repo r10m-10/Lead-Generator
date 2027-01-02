@@ -1,10 +1,11 @@
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import select, delete, func, case
+from sqlalchemy import select, delete, func, update
 from sqlalchemy.orm import Session
 from ..database import get_db
 from ..models.team import Team
 from ..models.membership import Membership
 from ..models.user import User
+from ..models.lead import Lead
 from ..schemas.team import TeamCreate, TeamUpdate
 from ..auth_utils import get_current_user
 from ..utils import MAX_TEAMS, Role
@@ -154,6 +155,8 @@ def delete_member(team_id: int, user_id: int, current_user = Depends(get_current
 
     if user.team_id == team_id:
         user.team_id = user.solo_team_id
+
+    db.execute(update(Lead).where(Lead.team_id == team_id, Lead.assigned_to == user.id, Lead.completed == False).values(assigned_to=None, claimed_at=None))
 
     db.execute(delete(Membership).where(Membership.user_id == user_id, Membership.team_id == team_id))
     db.commit()
